@@ -24,17 +24,15 @@ class AuditlogAutovacuum(models.TransientModel):
         """
         days = (days > 0) and int(days) or 0
         deadline = datetime.now() - timedelta(days=days)
-        data_models = (
+        data_tables = (
             'auditlog.log',
             'auditlog.http.request',
             'auditlog.http.session',
         )
-        for data_model in data_models:
-            records = self.env[data_model].search(
-                [('create_date', '<=', fields.Datetime.to_string(deadline))])
-            nb_records = len(records)
-            records.unlink()
+        for data_table in data_tables:
+            self.env.cr.execute("delete from %s where create_date <= '%s'" % (data_table,
+                                                                              fields.Datetime.to_string(deadline)))
             _logger.info(
-                "AUTOVACUUM - %s '%s' records deleted",
-                nb_records, data_model)
+                "AUTOVACUUM - '%s'",
+                data_table)
         return True
